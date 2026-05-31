@@ -1,6 +1,6 @@
 import 'server-only';
-import { strapiClient } from '@/lib/graphql-client';
-import { Page, PageResponse } from '@/types/strapi';
+import { strapiClientCached } from '@/lib/graphql-client';
+import type { Page, PageResponse } from '@/types/strapi';
 
 const GET_PAGES = `
   query GetPages($filters: PageFiltersInput, $locale: I18NLocaleCode) {
@@ -16,29 +16,21 @@ const GET_PAGES = `
     }
   }`;
 
-export async function getPages(locale: string = 'en'): Promise<Page[]> {
-  const variables = {
+export async function getPages(locale: string = 'fr'): Promise<Page[]> {
+  const { pages } = await strapiClientCached.request<PageResponse>(GET_PAGES, {
     locale,
-    filters: {
-      owner_tag: { eq: process.env.NEXT_PUBLIC_OWNER_TAG }
-    }
-  };
-  const { pages } = await strapiClient.request<PageResponse>(GET_PAGES, variables, {
-    next: { tags: ['pages'] }
-  } as any);
+    filters: { owner_tag: { eq: process.env.NEXT_PUBLIC_OWNER_TAG } },
+  });
   return pages;
 }
 
-export async function getPageBySlug(slug: string, locale: string = 'en'): Promise<Page | undefined> {
-  const variables = {
+export async function getPageBySlug(slug: string, locale: string = 'fr'): Promise<Page | undefined> {
+  const { pages } = await strapiClientCached.request<PageResponse>(GET_PAGES, {
     locale,
     filters: {
       slug: { eq: slug },
-      owner_tag: { eq: process.env.NEXT_PUBLIC_OWNER_TAG }
-    }
-  };
-  const { pages } = await strapiClient.request<PageResponse>(GET_PAGES, variables, {
-    next: { tags: ['pages'] }
-  } as any);
+      owner_tag: { eq: process.env.NEXT_PUBLIC_OWNER_TAG },
+    },
+  });
   return pages[0];
 }

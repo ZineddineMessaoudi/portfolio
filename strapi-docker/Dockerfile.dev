@@ -1,0 +1,33 @@
+FROM node:24-alpine
+
+# Install system dependencies
+RUN apk update && apk add --no-cache build-base gcc autoconf \
+    automake zlib-dev libpng-dev nasm bash vips-dev git
+
+ARG NODE_ENV=development
+ENV NODE_ENV=${NODE_ENV}
+
+WORKDIR /opt/
+
+# Install dependencies first (for caching)
+COPY package*.json ./
+RUN npm install -g node-gyp && npm install
+
+ENV PATH=/opt/node_modules/.bin:$PATH
+
+WORKDIR /opt/app
+
+# Copy the rest of the application (including src/api schemas)
+COPY . .
+
+# Fix permissions for the node user
+RUN chown -R node:node /opt/app
+
+USER node
+
+# Build the admin panel with the copied schemas
+RUN ["npm", "run", "build"]
+
+EXPOSE 1337
+
+CMD ["npm", "run", "develop"]

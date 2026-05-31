@@ -1,0 +1,1 @@
+export const themeInitScript = `(function(){try{var s=localStorage.getItem('portfolio-theme');var t='dark';if(s){var p=JSON.parse(s);if(p&&p.state&&p.state.theme)t=p.state.theme}document.documentElement.setAttribute('data-theme',t)}catch(e){document.documentElement.setAttribute('data-theme','dark')}})();`;

@@ -1,0 +1,49 @@
+services:
+  strapi:
+    container_name: strapi
+    build:
+      context: ./strapi-app
+      dockerfile: ../strapi-docker/${STRAPI_DOCKERFILE:-Dockerfile.dev}
+    image: strapi:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_HOST: strapiDB
+      DATABASE_CLIENT: postgres
+      DATABASE_PORT: 5432
+      DATABASE_NAME: ${DATABASE_NAME}
+      DATABASE_USERNAME: ${DATABASE_USERNAME}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD}
+      NODE_ENV: development
+    ports:
+      - "1337:1337"
+    volumes:
+      - ./strapi-app/config:/opt/app/config
+      - ./strapi-app/src:/opt/app/src
+      - ./.env:/opt/app/.env
+      - ./data/uploads:/opt/app/public/uploads
+    networks:
+      - strapi
+    depends_on:
+      - strapiDB
+
+  strapiDB:
+    container_name: strapiDB
+    image: postgres:16-alpine
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      POSTGRES_USER: ${DATABASE_USERNAME}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD}
+      POSTGRES_DB: ${DATABASE_NAME}
+    volumes:
+      - ./data/db_data:/var/lib/postgresql/data/
+    ports:
+      - "5432:5432"
+    networks:
+      - strapi
+
+networks:
+  strapi:
+    name: strapi
+    driver: bridge

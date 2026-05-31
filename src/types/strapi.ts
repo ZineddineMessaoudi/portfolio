@@ -1,12 +1,24 @@
 import { type BlocksContent } from '@strapi/blocks-react-renderer';
 
+export interface StrapiImageFormat {
+  url: string;
+  width: number;
+  height: number;
+  size: number;
+}
+
 export interface StrapiImage {
   documentId: string;
   url: string;
   alternativeText: string | null;
   width?: number;
   height?: number;
-  formats?: any;
+  formats?: {
+    thumbnail?: StrapiImageFormat;
+    small?: StrapiImageFormat;
+    medium?: StrapiImageFormat;
+    large?: StrapiImageFormat;
+  };
 }
 
 export interface Page {
@@ -52,9 +64,10 @@ export interface Contact {
   subject?: string | null;
   message: string;
   owner_tag: string;
+  createdAt?: string;
 }
 
-export type CreateContactInput = Omit<Contact, 'documentId' | 'owner_tag'>;
+export type CreateContactInput = Omit<Contact, 'documentId' | 'owner_tag' | 'createdAt'>;
 
 // GraphQL Response Wrappers
 export type PageResponse = {
@@ -71,4 +84,55 @@ export type ProjectsResponse = {
 
 export type ContactResponse = {
   contacts: Contact[];
+};
+
+// Strapi v5 REST API shapes
+export interface StrapiRestProject {
+  id: number;
+  documentId: string;
+  title: string;
+  description: string;
+  excerpt: string;
+  technologies?: string;
+  url?: string;
+  year?: number;
+  owner_tag: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface StrapiRestContact {
+  id: number;
+  documentId: string;
+  name: string;
+  email: string;
+  subject?: string;
+  message: string;
+  owner_tag: string;
+  createdAt: string;
+}
+
+export interface StrapiListMeta {
+  pagination: {
+    page: number;
+    pageSize: number;
+    pageCount: number;
+    total: number;
+  };
+}
+
+export interface StrapiListResponse<T> {
+  data: T[];
+  meta: StrapiListMeta;
+}
+
+export interface StrapiSingleResponse<T> {
+  data: T;
+  meta: Record<string, unknown>;
+}
+
+// Type for Next.js fetch caching options passed to graphql-request
+export type NextFetchRequestConfig = {
+  next?: { tags?: string[]; revalidate?: number | false };
+  cache?: RequestCache;
 };
