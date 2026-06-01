@@ -6,9 +6,8 @@ import { RecentProjects } from '@/components/RecentProjects';
 
 export const revalidate = 3600;
 
-const STACK = [
-  'TypeScript', 'React', 'Angular', 'Next.js', 'Node.js',
-  'PHP', 'Symfony', 'PostgreSQL', 'Docker', 'Git',
+const STACK = ['React', 'Angular', 'Next.js', 'Node.js',
+  'Symfony', 'PostgreSQL', 'Docker', 'Git',
 ];
 
 async function PageContent() {
