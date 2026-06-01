@@ -1,10 +1,8 @@
+import { Suspense } from 'react';
 import { BlocksRenderer } from '@strapi/blocks-react-renderer';
 import { getPageBySlug } from '@/services/pageService';
-import { getProjects } from '@/services/projectService';
-import { getDevImage } from '@/lib/devImages';
-import Image from 'next/image';
 import Link from 'next/link';
-import type { Project } from '@/types/strapi';
+import { RecentProjects } from '@/components/RecentProjects';
 
 export const revalidate = 3600;
 
@@ -13,64 +11,24 @@ const STACK = [
   'PHP', 'Symfony', 'PostgreSQL', 'Docker', 'Git',
 ];
 
-function ProjectRow({ project, index, delay }: { project: Project; index: number; delay: number }) {
-  const techs = project.technologies
-    ? project.technologies.split(',').filter(Boolean).slice(0, 3)
-    : [];
+async function PageContent() {
+  const slug = process.env.NEXT_PUBLIC_HOME_SLUG ?? 'homepage';
+  const page = await getPageBySlug(slug).catch(() => null);
 
-  const img = getDevImage(project.documentId, 'thumb');
-  const imgAlt = `Illustration du projet ${project.title}`;
+  if (!page?.content) return null;
 
   return (
-    <Link
-      href={`/projects/${project.documentId}`}
-      className="group flex items-center gap-4 border-b border-stroke py-3 transition-colors animate-in"
-      style={{ animationDelay: `${delay}ms` }}
-      aria-label={`Projet : ${project.title}`}
-    >
-      <div className="relative h-10 w-16 shrink-0 overflow-hidden rounded bg-surface-2">
-        <Image
-          src={img.src}
-          alt={imgAlt}
-          fill
-          sizes="64px"
-          placeholder="blur"
-          blurDataURL={img.blurDataURL}
-          className="object-cover opacity-80 transition-opacity group-hover:opacity-100"
-        />
+    <section className="border-t border-stroke py-16" aria-label="À propos">
+      <div className="mx-auto max-w-5xl px-6">
+        <article className="prose">
+          <BlocksRenderer content={page.content} />
+        </article>
       </div>
-      <span className="w-7 shrink-0 font-mono text-xs text-fg-muted transition-colors group-hover:text-accent/70">
-        {String(index).padStart(2, '0')}
-      </span>
-      <span className="flex-1 font-medium text-fg transition-colors group-hover:text-accent">
-        {project.title}
-      </span>
-      {techs.length > 0 && (
-        <span className="hidden font-mono text-xs text-fg-muted sm:block">
-          {techs.map((t) => t.trim()).join(' · ')}
-        </span>
-      )}
-      {project.year && (
-        <span className="shrink-0 font-mono text-xs text-fg-muted">
-          {project.year}
-        </span>
-      )}
-      <span aria-hidden="true" className="shrink-0 font-mono text-xs text-fg-muted transition-colors group-hover:text-accent">
-        →
-      </span>
-    </Link>
+    </section>
   );
 }
 
-export default async function HomePage() {
-  const slug = process.env.NEXT_PUBLIC_HOME_SLUG ?? 'homepage';
-  const [page, projectsData] = await Promise.all([
-    getPageBySlug(slug).catch(() => null),
-    getProjects().catch(() => ({ projects: [] })),
-  ]);
-
-  const recentProjects = projectsData.projects.slice(0, 4);
-
+export default function HomePage() {
   return (
     <>
       {/* Hero display */}
@@ -138,50 +96,13 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Project index */}
-      {recentProjects.length > 0 && (
-        <section aria-labelledby="projects-recent-heading">
-          <div className="mx-auto max-w-5xl px-6">
-            <div
-              className="flex items-center justify-between border-b border-stroke py-3 animate-in"
-              style={{ animationDelay: '240ms' }}
-            >
-              <h2 id="projects-recent-heading" className="text-label text-fg-muted">
-                Projets récents
-              </h2>
-              <Link
-                href="/projects"
-                className="font-mono text-xs text-fg-muted transition-colors hover:text-accent"
-              >
-                Tous →
-              </Link>
-            </div>
-
-            <ul>
-              {recentProjects.map((project, i) => (
-                <li key={project.documentId}>
-                  <ProjectRow
-                    project={project}
-                    index={i + 1}
-                    delay={280 + i * 55}
-                  />
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-      )}
+      {/* Project index — Client Component, lit le Zustand store (zéro skeleton en revisite) */}
+      <RecentProjects />
 
       {/* Strapi page content */}
-      {page?.content && (
-        <section className="border-t border-stroke py-16" aria-label="À propos">
-          <div className="mx-auto max-w-5xl px-6">
-            <article className="prose">
-              <BlocksRenderer content={page.content} />
-            </article>
-          </div>
-        </section>
-      )}
+      <Suspense fallback={null}>
+        <PageContent />
+      </Suspense>
     </>
   );
 }
